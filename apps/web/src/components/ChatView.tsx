@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import {
+  AlertTriangle,
   Bot,
+  FolderCheck,
   FolderOpen,
   Paperclip,
   Send,
@@ -36,6 +38,12 @@ export function ChatView({ user }: ChatViewProps) {
   const [showAuth, setShowAuth] = useState(false)
   const [showSettings, setShowSettings] = useState(false)
   const [backendUrl, setBackendUrl] = useState(getBackendUrl())
+  const [workspaceDir, setWorkspaceDir] = useState<string | null>(null)
+  const [pendingConfirm, setPendingConfirm] = useState<{
+    command: string
+    reason: string
+    resolve: (ok: boolean) => void
+  } | null>(null)
 
   const abortRef = useRef<AbortController | null>(null)
   const fileInputRef = useRef<HTMLInputElement | null>(null)
@@ -51,8 +59,28 @@ export function ChatView({ user }: ChatViewProps) {
   }, [backendUrl])
 
   useEffect(() => {
+    if (desktop && adapterRef.current instanceof DesktopToolsAdapter) {
+      adapterRef.current.getWorkspaceDir().then(setWorkspaceDir).catch(() => {})
+    }
+  }, [desktop])
+
+  useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
   }, [messages])
+
+  async function handleSelectWorkspace() {
+    if (adapterRef.current instanceof DesktopToolsAdapter) {
+      const dir = await adapterRef.current.selectWorkspaceDir()
+      if (dir) setWorkspaceDir(dir)
+    }
+  }
+
+  function confirmDestructiveCommand(command: string, reason: string): Promise<boolean> {
+    return new Promise((resolve) => {
+      setPendingConfirm({ command, reason, resolve })
+    })
+  }
+  void confirmDestructiveCommand
 
   function handleSaveBackendUrl(e: FormEvent) {
     e.preventDefault()
@@ -208,6 +236,19 @@ export function ChatView({ user }: ChatViewProps) {
         </div>
 
         <div className="flex items-center gap-1.5 sm:gap-2">
+          {desktop && (
+            <button
+              type="button"
+              onClick={handleSelectWorkspace}
+              title={workspaceDir || 'Seleccionar carpeta Workspace segura'}
+              className="flex items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs text-zinc-200 hover:bg-zinc-800"
+            >
+              <FolderCheck className={`h-3.5 w-3.5 ${workspaceDir ? 'text-emerald-400' : 'text-amber-400'}`} />
+              <span className="max-w-[110px] truncate">
+                {workspaceDir ? workspaceDir.split(/[/\\]/).pop() : 'Workspace'}
+              </span>
+            </button>
+          )}
           <ModelSelector
             models={models}
             selectedModel={selectedModel}
@@ -406,6 +447,43 @@ export function ChatView({ user }: ChatViewProps) {
       )}
 
       {showAuth && <AuthPanel user={user} onClose={() => setShowAuth(false)} />}
+
+      {pendingConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl border border-amber-500/40 bg-surface p-5 shadow-2xl">
+            <div className="mb-3 flex items-center gap-2 text-amber-400">
+              <AlertTriangle className="h-5 w-5" />
+              <h2 className="text-base font-semibold">Confirmar comando destructivo</h2>
+            </div>
+            <p className="text-xs text-zinc-300">{pendingConfirm.reason}</p>
+            <pre className="my-3 overflow-x-auto rounded-xl border border-border bg-background p-3 text-xs text-amber-200">
+              {pendingConfirm.command}
+            </pre>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  pendingConfirm.resolve(false)
+                  setPendingConfirm(null)
+                }}
+                className="rounded-xl border border-border px-4 py-2 text-xs text-zinc-300 hover:bg-zinc-800"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  pendingConfirm.resolve(true)
+                  setPendingConfirm(null)
+                }}
+                className="rounded-xl bg-red-600 px-4 py-2 text-xs font-medium text-white hover:bg-red-500"
+              >
+                Autorizar y ejecutar
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   )
 }

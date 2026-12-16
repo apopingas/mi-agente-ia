@@ -1,0 +1,19 @@
+[package]
+name = "mi-agente-ia-desktop"
+version = "0.4.0"
+description = "App de IA Agéntica Multiplataforma (Escritorio PC)"
+authors = ["Mi Agente IA"]
+edition = "2021"
+
+[lib]
+name = "mi_agente_ia_desktop_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
