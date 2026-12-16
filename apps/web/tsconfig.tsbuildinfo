@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/main.tsx","./src/vite-env.d.ts","./src/adapters/cloudTools.ts","./src/adapters/desktopTools.ts","./src/adapters/toolAdapter.ts","./src/components/AuthPanel.tsx","./src/components/ChatView.tsx","./src/components/FileViewer.tsx","./src/components/ModelSelector.tsx","./src/lib/supabase.ts"],"version":"5.9.3"}
