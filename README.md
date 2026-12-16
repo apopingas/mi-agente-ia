@@ -24,7 +24,7 @@ mi-agente-ia/
 - [x] **Fase 2** — Sandbox E2B (`run_bash`, `read_file`, `write_file`, `list_files`), Google Drive OAuth 2.0 (`drive_download`, `drive_upload`) y `Dockerfile` para Hugging Face Spaces (puerto `7860`).
 - [x] **Fase 3** — Frontend Web + PWA iPhone (`apps/web` con React + Vite + Tailwind, `manifest.json`, Safe Areas iOS, Supabase Auth y `vercel.json`).
 - [x] **Fase 4** — Envoltorio de Escritorio (`apps/desktop` con Tauri v2, selector de carpeta Workspace segura y confirmación de comandos destructivos).
-- [ ] **Fase 5** — Publicación automática en GitHub Releases.
+- [x] **Fase 5** — Publicación automática en GitHub Releases (`.github/workflows/release.yml` para `.exe`, `.dmg`, `.AppImage` y `ci.yml`).
 
 ## Inicio rápido (Fase 1: Backend)
 
