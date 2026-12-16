@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "Contrato común de herramientas del agente (Fase 1: herramientas de prueba; Fase 2+: E2B/Drive/Local)",
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "ping_tool",
+        "description": "Herramienta de prueba de Fase 1. Devuelve un eco del mensaje recibido junto con la marca de tiempo del servidor para validar tool calling.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "message": {
+              "type": "string",
+              "description": "Mensaje de prueba a devolver."
+            }
+          },
+          "required": ["message"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "calculate",
+        "description": "Evalúa una expresión matemática básica de forma segura (suma, resta, multiplicación, división, potencias).",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "expression": {
+              "type": "string",
+              "description": "Expresión aritmética a evaluar, por ejemplo '(25 * 4) + 10'."
+            }
+          },
+          "required": ["expression"],
+          "additionalProperties": false
+        }
+      }
+    }
+  ]
+}
