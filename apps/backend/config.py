@@ -24,6 +24,22 @@ class Settings(BaseSettings):
     )
     gemini_api_key: str = Field(default="", alias="GEMINI_API_KEY")
     gemini_model: str = Field(default="gemini-2.5-flash", alias="GEMINI_MODEL")
+
+    # Fase 2: E2B Sandbox
+    e2b_api_key: str = Field(default="", alias="E2B_API_KEY")
+    e2b_sandbox_timeout: int = Field(default=300, ge=30, le=3600, alias="E2B_SANDBOX_TIMEOUT")
+
+    # Fase 2: Google Drive OAuth 2.0
+    google_client_id: str = Field(default="", alias="GOOGLE_CLIENT_ID")
+    google_client_secret: str = Field(default="", alias="GOOGLE_CLIENT_SECRET")
+    google_redirect_uri: str = Field(
+        default="http://localhost:7860/auth/google/callback",
+        alias="GOOGLE_REDIRECT_URI",
+    )
+    google_refresh_token: str = Field(default="", alias="GOOGLE_REFRESH_TOKEN")
+    google_token_path: str = Field(default="/tmp/google_drive_token.json", alias="GOOGLE_TOKEN_PATH")
+    google_drive_folder_name: str = Field(default="AgenteIA", alias="GOOGLE_DRIVE_FOLDER_NAME")
+
     max_iterations: int = Field(default=10, ge=1, le=25, alias="MAX_ITERATIONS")
     port: int = Field(default=7860, alias="PORT")
 

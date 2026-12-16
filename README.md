@@ -21,7 +21,7 @@ mi-agente-ia/
 ## Estado de Fases
 
 - [x] **Fase 1** — Backend mínimo y Tool Calling (`apps/backend` con FastAPI, FreeLLMAPI con fallback de modelos, endpoint `/chat` SSE y herramienta de prueba).
-- [ ] **Fase 2** — Sandbox E2B, Google Drive y Dockerfile para Hugging Face Spaces.
+- [x] **Fase 2** — Sandbox E2B (`run_bash`, `read_file`, `write_file`, `list_files`), Google Drive OAuth 2.0 (`drive_download`, `drive_upload`) y `Dockerfile` para Hugging Face Spaces (puerto `7860`).
 - [ ] **Fase 3** — Frontend Web + PWA iPhone + Supabase Auth.
 - [ ] **Fase 4** — Envoltorio de Escritorio (Tauri) + adaptador local.
 - [ ] **Fase 5** — Publicación automática en GitHub Releases.

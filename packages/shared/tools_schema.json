@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "description": "Contrato común de herramientas del agente (Fase 1: herramientas de prueba; Fase 2+: E2B/Drive/Local)",
+  "description": "Contrato común de herramientas del agente (Fase 1: prueba; Fase 2: E2B Sandbox + Google Drive)",
   "tools": [
     {
       "type": "function",
@@ -34,6 +34,118 @@
             }
           },
           "required": ["expression"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "run_bash",
+        "description": "Ejecuta un comando Linux dentro del sandbox aislado de E2B. Permite descomprimir archivos, instalar paquetes, clonar repositorios de skills y ejecutar scripts.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "command": {
+              "type": "string",
+              "description": "Comando bash a ejecutar en el contenedor E2B."
+            }
+          },
+          "required": ["command"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "read_file",
+        "description": "Lee el contenido de un archivo en el espacio de trabajo del sandbox E2B.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Ruta del archivo a leer dentro del sandbox."
+            }
+          },
+          "required": ["path"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "write_file",
+        "description": "Escribe o sobrescribe un archivo en el espacio de trabajo del sandbox E2B.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "path": {
+              "type": "string",
+              "description": "Ruta del archivo a crear o sobrescribir."
+            },
+            "content": {
+              "type": "string",
+              "description": "Contenido de texto a escribir en el archivo."
+            }
+          },
+          "required": ["path", "content"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "list_files",
+        "description": "Lista archivos y directorios dentro de una ruta del sandbox E2B.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "dir": {
+              "type": "string",
+              "description": "Directorio a listar (por defecto '.')."
+            }
+          },
+          "required": [],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "drive_download",
+        "description": "Descarga un archivo desde la carpeta /AgenteIA en Google Drive hacia el espacio de trabajo del sandbox E2B.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "filename": {
+              "type": "string",
+              "description": "Nombre del archivo en la carpeta /AgenteIA de Google Drive."
+            }
+          },
+          "required": ["filename"],
+          "additionalProperties": false
+        }
+      }
+    },
+    {
+      "type": "function",
+      "function": {
+        "name": "drive_upload",
+        "description": "Sube un archivo desde el sandbox E2B hacia la carpeta /AgenteIA en Google Drive.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "local_path": {
+              "type": "string",
+              "description": "Ruta del archivo dentro del sandbox E2B a subir a Google Drive."
+            }
+          },
+          "required": ["local_path"],
           "additionalProperties": false
         }
       }

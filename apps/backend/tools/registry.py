@@ -5,6 +5,10 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Awaitable, Callable
 
+from config import Settings, get_settings
+from tools.drive_tools import GoogleDriveBridge
+from tools.e2b_tools import E2BSandboxManager
+
 ToolHandler = Callable[..., Awaitable[str] | str]
 
 _SAFE_OPERATORS = {
@@ -28,7 +32,7 @@ def _safe_eval_ast(node: ast.AST) -> float | int:
     if isinstance(node, ast.BinOp) and type(node.op) in _SAFE_OPERATORS:
         return _SAFE_OPERATORS[type(node.op)](_safe_eval_ast(node.left), _safe_eval_ast(node.right))
     if isinstance(node, ast.UnaryOp) and type(node.op) in _SAFE_OPERATORS:
-        return _SAFE_OPERATORS[type(node.op)](_safe_eval_ast(node.operand))
+        return _safe_eval_ast(node.operand) if type(node.op) is ast.UAdd else -_safe_eval_ast(node.operand)
     raise ValueError(f"Operación no soportada en expresión: {ast.dump(node)}")
 
 
@@ -95,48 +99,141 @@ class ToolRegistry:
             return json.dumps({"ok": False, "error": str(exc)}, ensure_ascii=False)
 
 
+_FALLBACK_SCHEMAS: list[dict[str, Any]] = [
+    {
+        "type": "function",
+        "function": {
+            "name": "ping_tool",
+            "description": "Herramienta de prueba de Fase 1. Devuelve un eco del mensaje recibido junto con la marca de tiempo del servidor.",
+            "parameters": {
+                "type": "object",
+                "properties": {"message": {"type": "string", "description": "Mensaje de prueba."}},
+                "required": ["message"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "calculate",
+            "description": "Evalúa una expresión matemática básica de forma segura.",
+            "parameters": {
+                "type": "object",
+                "properties": {"expression": {"type": "string", "description": "Expresión aritmética."}},
+                "required": ["expression"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "run_bash",
+            "description": "Ejecuta un comando Linux dentro del sandbox aislado de E2B.",
+            "parameters": {
+                "type": "object",
+                "properties": {"command": {"type": "string", "description": "Comando bash a ejecutar."}},
+                "required": ["command"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "read_file",
+            "description": "Lee el contenido de un archivo en el sandbox E2B.",
+            "parameters": {
+                "type": "object",
+                "properties": {"path": {"type": "string", "description": "Ruta del archivo."}},
+                "required": ["path"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "write_file",
+            "description": "Escribe o sobrescribe un archivo en el sandbox E2B.",
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "path": {"type": "string", "description": "Ruta del archivo."},
+                    "content": {"type": "string", "description": "Contenido a escribir."},
+                },
+                "required": ["path", "content"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "list_files",
+            "description": "Lista archivos y directorios dentro de una ruta del sandbox E2B.",
+            "parameters": {
+                "type": "object",
+                "properties": {"dir": {"type": "string", "description": "Directorio a listar."}},
+                "required": [],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "drive_download",
+            "description": "Descarga un archivo desde /AgenteIA en Google Drive hacia el sandbox E2B.",
+            "parameters": {
+                "type": "object",
+                "properties": {"filename": {"type": "string", "description": "Nombre del archivo en Drive."}},
+                "required": ["filename"],
+                "additionalProperties": False,
+            },
+        },
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "drive_upload",
+            "description": "Sube un archivo desde el sandbox E2B hacia /AgenteIA en Google Drive.",
+            "parameters": {
+                "type": "object",
+                "properties": {"local_path": {"type": "string", "description": "Ruta en el sandbox E2B."}},
+                "required": ["local_path"],
+                "additionalProperties": False,
+            },
+        },
+    },
+]
+
+
 def _load_shared_schemas() -> list[dict[str, Any]]:
     schema_path = Path(__file__).resolve().parents[3] / "packages" / "shared" / "tools_schema.json"
     if schema_path.exists():
         data = json.loads(schema_path.read_text(encoding="utf-8"))
         return data.get("tools", [])
-    return []
+    return _FALLBACK_SCHEMAS
 
 
-def create_default_registry() -> ToolRegistry:
+def create_default_registry(
+    settings: Settings | None = None,
+    sandbox_manager: E2BSandboxManager | None = None,
+    drive_bridge: GoogleDriveBridge | None = None,
+) -> ToolRegistry:
+    cfg = settings or get_settings()
+    sb = sandbox_manager or E2BSandboxManager(cfg)
+    drive = drive_bridge or GoogleDriveBridge(cfg, sb)
+
     registry = ToolRegistry(schemas=_load_shared_schemas())
-    registry.register(
-        "ping_tool",
-        ping_tool,
-        schema=registry._schemas.get("ping_tool")
-        or {
-            "type": "function",
-            "function": {
-                "name": "ping_tool",
-                "description": "Herramienta de prueba de Fase 1. Devuelve un eco del mensaje recibido junto con la marca de tiempo del servidor.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"message": {"type": "string", "description": "Mensaje de prueba."}},
-                    "required": ["message"],
-                },
-            },
-        },
-    )
-    registry.register(
-        "calculate",
-        calculate,
-        schema=registry._schemas.get("calculate")
-        or {
-            "type": "function",
-            "function": {
-                "name": "calculate",
-                "description": "Evalúa una expresión matemática básica de forma segura.",
-                "parameters": {
-                    "type": "object",
-                    "properties": {"expression": {"type": "string", "description": "Expresión aritmética."}},
-                    "required": ["expression"],
-                },
-            },
-        },
-    )
+    registry.register("ping_tool", ping_tool)
+    registry.register("calculate", calculate)
+    registry.register("run_bash", sb.run_bash)
+    registry.register("read_file", sb.read_file)
+    registry.register("write_file", sb.write_file)
+    registry.register("list_files", sb.list_files)
+    registry.register("drive_download", drive.drive_download)
+    registry.register("drive_upload", drive.drive_upload)
     return registry

@@ -62,7 +62,7 @@ def test_health_endpoint():
     assert resp.status_code == 200
     data = resp.json()
     assert data["status"] == "ok"
-    assert data["phase"] == 1
+    assert data["phase"] >= 2
 
 
 @pytest.mark.asyncio
